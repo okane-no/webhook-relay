@@ -89,12 +89,15 @@ func (r *relay) handleIncoming(w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "read body: "+err.Error(), http.StatusBadRequest)
 		return
 	}
-	headers := make(map[string]string, len(req.Header))
+	headers := make(map[string]string, len(req.Header)+1)
 	for k, v := range req.Header {
 		if len(v) > 0 {
 			headers[k] = v[0]
 		}
 	}
+	// net/http puts the Host header on req.Host, not req.Header. Without it
+	// downstream HMAC verification (which signs over `host`) won't match.
+	headers["Host"] = req.Host
 	ev := Event{
 		Method:     req.Method,
 		Path:       req.URL.RequestURI(), // includes raw query
